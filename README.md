@@ -4,7 +4,11 @@
 
 CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. Built during a term project, it connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
-**[Watch the demo](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)**
+[![Franka robot writing letters on paper](assets/copycadder-demo.gif)](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)
+
+*Short preview at 1.5× playback speed.*
+
+**[Watch the full demo and use cases →](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)**
 
 ## The project
 
