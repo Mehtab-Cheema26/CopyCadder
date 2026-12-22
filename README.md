@@ -2,7 +2,7 @@
 
 **The Literate Robot — turning typed text into physical handwriting.**
 
-CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. Built during a term project, it connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
+CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. It connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
 [![Franka robot writing letters on paper](assets/copycadder-demo.gif)](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)
 
@@ -51,8 +51,8 @@ The scripts also include a Matplotlib helper for previewing a letter's strokes a
 
 | File | Description |
 | --- | --- |
-| [`commentedCode.py`](commentedCode.py) | Annotated implementation of the text-to-writing pipeline; the starting point for exploring the code. |
-| [`sim_or_real_trajectory.py`](sim_or_real_trajectory.py) | Original implementation with detailed function documentation and trajectory progress reporting. |
+| [`write_text.py`](write_text.py) | Annotated implementation of the text-to-writing pipeline; the starting point for exploring the code. |
+| [`trajectory_demo.py`](trajectory_demo.py) | Original implementation with detailed function documentation and trajectory progress reporting. |
 
 ## Setup and usage
 
@@ -73,13 +73,22 @@ python -m pip install numpy matplotlib roboticstoolbox-python spatialmath-python
 
 The motion, simulation, and controller packages imported by the scripts are not included in this repository or installed by this command. Use the original robotics environment and its installation instructions; dependency versions are not pinned in this repository.
 
+Set `COPYCADDER_MOTION_PACKAGE` to the Python import name of your installed motion and simulation package. It must provide `motion_generator.RuckigMotionGenerator` and, for simulation, `vizualizer.RtbVisualizer`. For physical execution, also set `COPYCADDER_CONTROLLER_PACKAGE` to the package providing `FrankaJointTrajectoryController`.
+
+For example, in PowerShell, replace these placeholder names with the actual package names in your robotics environment:
+
+```powershell
+$env:COPYCADDER_MOTION_PACKAGE = "your_motion_package"
+$env:COPYCADDER_CONTROLLER_PACKAGE = "your_controller_package"
+```
+
 ### Explore in simulation
 
-1. Open `commentedCode.py` and set `simulation = True` inside `main()`. **Both scripts currently default to `False`, which selects the physical robot controller.**
+1. Open `write_text.py` and set `simulation = True` inside `main()`. **Both scripts currently default to `False`, which selects the physical robot controller.**
 2. With the prerequisites available, run from the repository directory:
 
    ```bash
-   python commentedCode.py
+   python write_text.py
    ```
 
 3. Enter a short word when prompted. In the current implementation, a space moves to the next line.
