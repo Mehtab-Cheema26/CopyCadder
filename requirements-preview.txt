@@ -1,0 +1,2 @@
+# Standalone font-outline preview; no motion, simulator, or controller packages.
+matplotlib==3.10.8

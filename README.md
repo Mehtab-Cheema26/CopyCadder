@@ -4,11 +4,22 @@
 
 CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. It connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
+**Try it locally:** [Run the standalone 2D preview](#standalone-2d-preview) with standard Python and Matplotlib, without the robot environment.
+
 [![Franka robot writing letters on paper](assets/copycadder-demo.gif)](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)
 
 *Short preview at 1.5× playback speed.*
 
 **[Watch the full demo and use cases →](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)**
+
+<details>
+<summary>Paper-writing close-up</summary>
+
+![Close-up of the Franka robot writing on paper](assets/paper-writing-closeup.jpg)
+
+A frame from the physical paper-writing demonstration.
+
+</details>
 
 ## The project
 
@@ -34,7 +45,7 @@ flowchart LR
 4. **Generate motion.** A `RuckigMotionGenerator` produces Cartesian trajectories using relative velocity, acceleration, and jerk factors.
 5. **Convert and execute.** The Cartesian path is converted to a joint trajectory using the Panda robot model, then sent to the simulator or physical controller after an execution prompt.
 
-The scripts also include a Matplotlib helper for previewing a letter's strokes and callbacks that report execution progress.
+The standalone 2D preview separates font geometry from robot execution. The original robot scripts also include callbacks that report execution progress.
 
 ## Technology
 
@@ -51,14 +62,55 @@ The scripts also include a Matplotlib helper for previewing a letter's strokes a
 
 | File | Description |
 | --- | --- |
+| [`preview_text.py`](preview_text.py) | Standalone 2D preview with image export; run this first to explore the project without a robot. |
+| [`text_geometry.py`](text_geometry.py) | Font-outline extraction, letter placement, and projected pen-up travel, with no robot imports. |
+| [`requirements-preview.txt`](requirements-preview.txt) | Pinned Matplotlib dependency for the standalone preview. |
+| [`tests/test_preview.py`](tests/test_preview.py) | Geometry and command-line tests that run without the robot environment. |
 | [`write_text.py`](write_text.py) | Annotated implementation of the text-to-writing pipeline; the starting point for exploring the code. |
 | [`trajectory_demo.py`](trajectory_demo.py) | Original implementation with detailed function documentation and trajectory progress reporting. |
 
 ## Setup and usage
 
-This repository contains the project scripts. The original robotics environment and font asset are required separately.
+### Standalone 2D preview
 
-### Prerequisites
+Use **Python 3.10 or newer**. From the repository directory, install the preview dependency and save an example:
+
+```bash
+python -m pip install -r requirements-preview.txt
+python preview_text.py "Hello world" --output preview.png
+```
+
+Open `preview.png` to inspect the result. Image export works on headless machines and requires no Franka bindings, Robotics Toolbox, SpatialMath, motion package, robot configuration, or downloaded font. Matplotlib supplies the default DejaVu Sans font.
+
+![Standalone font-outline preview of CopyCadder](assets/text-preview.png)
+
+Teal lines are pen-down font contours, dashed gray lines show the 2D projection of pen-up travel between contours, and orange dots mark contour starts. Both axes use millimeters. Normal spaces leave word gaps, and newline characters start a new line.
+
+For an interactive window with pan and zoom, use a desktop Python environment with a Matplotlib GUI backend:
+
+```bash
+python preview_text.py "Hello world"
+```
+
+The preview also supports custom fonts, size and spacing controls, and PNG, SVG, or PDF export:
+
+```bash
+python preview_text.py "HELLO" --height-mm 20 --letter-gap-mm 2 --output preview.svg
+python preview_text.py "HELLO" --font path/to/ByteBounce.ttf --hide-travel --output preview.png
+python preview_text.py --help
+```
+
+The preview flattens curved font outlines into polylines and preserves closed contours. It is a geometry visualization using the selected font; the original hardware demo uses ByteBounce and the robot scripts' existing layout conventions. Robot motion, kinematics, surface calibration, and contact behavior belong to the separate execution pipeline.
+
+Run the preview tests with the same dependencies:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Robot environment prerequisites
+
+The following prerequisites apply to `write_text.py` and `trajectory_demo.py`. They are separate from the standalone preview.
 
 - Python with `numpy`, `matplotlib`, `roboticstoolbox-python`, and `spatialmath-python`.
 - The motion generator and simulation visualizer packages used by the scripts, supplied separately with the original robotics environment.
@@ -95,7 +147,7 @@ $env:COPYCADDER_CONTROLLER_PACKAGE = "your_controller_package"
 4. Review the generated trajectory information. Type `yes` at the execution prompt to run it.
 5. At the subsequent `continue?` prompt, enter `exit` to finish. Any other response repeats the trajectory.
 
-For a 2D stroke preview, call the included `visualize_letter("A")` helper from your Python environment. It still requires the imported robotics packages and font.
+For a 2D preview without robot dependencies, use `preview_text.py` above. The original `visualize_letter("A")` helper remains available inside the robot environment.
 
 ### Physical robot setup
 
@@ -115,9 +167,9 @@ The following values are set in `main()` rather than exposed as command-line opt
 
 ## Current limitations
 
-- The implementation uses straight-line glyph segments; curved font commands are not processed. The `font_family` argument does not override the hardcoded font file.
-- Stroke simplification is present as a helper but is disabled in the drawing pipeline. The `step` and `simplify_tolerance` arguments do not currently change the generated strokes.
-- Empty input, leading spaces, and glyphs without usable strokes are not handled robustly. Start with a short word supported by the font.
+- The original robot scripts use straight-line glyph segments; curved font commands are not processed there. Their `font_family` argument does not override the hardcoded font file. The standalone preview supports flattened curves and an explicit `--font` option.
+- Stroke simplification is present as a helper but is disabled in the robot drawing pipeline. Its `step` and `simplify_tolerance` arguments do not currently change the generated strokes.
+- Empty input, leading spaces, and glyphs without usable strokes are not handled robustly by the original robot scripts. The standalone preview handles spacing and reports empty or unsupported input before plotting.
 - Paper and tablet writing were part of the physical project; surface calibration and contact setup are not automated by these scripts.
 
 The repository preserves the project implementation and its development context. Reproducing the physical demo requires the matching robot environment, font, and surface setup.
