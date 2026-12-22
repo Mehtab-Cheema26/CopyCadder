@@ -2,7 +2,7 @@
 
 **The Literate Robot — turning typed text into physical handwriting.**
 
-CopyCadder is a robotics project that converts text into writing with a physical robot, on both traditional paper and digital drawing tablets. Built during a term project, it connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
+CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. Built during a term project, it connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
 **[Watch the demo](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)**
 
@@ -40,8 +40,8 @@ The scripts also include a Matplotlib helper for previewing a letter's strokes a
 | Matplotlib | Font outline extraction and stroke visualization |
 | Robotics Toolbox for Python | Panda robot model and kinematics |
 | SpatialMath | `SE3` poses and coordinate transformations |
-| `csc376_franky` | Motion generation and simulation visualization |
-| `csc376_bind_franky` | Physical Franka robot controller |
+| Franka motion and simulation tools | Motion generation and simulation visualization |
+| Franka robot controller bindings | Physical robot communication and trajectory execution |
 
 ## Repository contents
 
@@ -57,8 +57,8 @@ This repository contains the project scripts. The original robotics environment 
 ### Prerequisites
 
 - Python with `numpy`, `matplotlib`, `roboticstoolbox-python`, and `spatialmath-python`.
-- The course/lab-provided `csc376_franky` package, including its motion generator and visualizer.
-- `csc376_bind_franky` for physical robot execution.
+- The motion generator and simulation visualizer packages used by the scripts, supplied separately with the original robotics environment.
+- The Franka robot controller bindings used by the scripts for physical robot execution, also supplied separately.
 - A copy of `ByteBounce.ttf` in the working directory. The font is referenced by both scripts but is not included here.
 
 Install the general Python dependencies in your robotics environment:
@@ -67,7 +67,7 @@ Install the general Python dependencies in your robotics environment:
 python -m pip install numpy matplotlib roboticstoolbox-python spatialmath-python
 ```
 
-This command does not install the course/lab packages. Use the environment and installation instructions supplied with those packages; dependency versions are not pinned in this repository.
+The motion, simulation, and controller packages imported by the scripts are not included in this repository or installed by this command. Use the original robotics environment and its installation instructions; dependency versions are not pinned in this repository.
 
 ### Explore in simulation
 
