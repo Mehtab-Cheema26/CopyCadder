@@ -1,6 +1,6 @@
 # CopyCadder
 
-**The Literate Robot — turning typed text into physical handwriting.**
+**The Literate Robot: turning typed text into physical handwriting.**
 
 CopyCadder is a robotics project that converts text into writing with a Franka robot, on both traditional paper and digital drawing tablets. It connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
