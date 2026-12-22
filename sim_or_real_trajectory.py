@@ -11,35 +11,35 @@ def simplify_stroke(stroke, tolerance=0.002):
     """
     Simplify a stroke using Ramer-Douglas-Peucker algorithm.
     Removes points that don't significantly change the path shape.
-    
+
     Args:
         stroke: Nx2 array of points
         tolerance: Maximum distance a point can be from the simplified line (meters)
-    
+
     Returns:
         Simplified Nx2 array
     """
     if len(stroke) <= 2:
         return stroke
-    
+
     # Find point with maximum distance from line between first and last
     first, last = stroke[0], stroke[-1]
-    
+
     # Check if first and last are the same point (avoid division by zero)
     line_length = np.linalg.norm(last - first)
     if line_length < 1e-10:
         return stroke  # Keep all points if start and end are same
-    
+
     dmax = 0
     index = 0
-    
+
     for i in range(1, len(stroke) - 1):
         # Calculate perpendicular distance from point to line
         d = np.abs(np.cross(last - first, first - stroke[i])) / line_length
         if d > dmax:
             dmax = d
-            index = iwhat 
-    
+            index = i
+
     # If max distance is greater than tolerance, recursively simplify
     if dmax > tolerance:
         # Recursive call on both halves
@@ -50,21 +50,24 @@ def simplify_stroke(stroke, tolerance=0.002):
     else:
         # If max distance is small enough, just keep endpoints
         result = np.array([first, last])
-    
+
     return result
 
 
 def get_letter_strokes(letter, scale=0.05, step=1, font_family="DejaVu Sans", simplify_tolerance=0.002):
     """
-    Extract letter strokes from font, approximating curves with line segments.
-    
+    Extract straight-line strokes from ByteBounce.ttf, then scale and flip Y.
+
+    Curve and contour-closing commands are skipped. No subsampling or
+    simplification is applied.
+
     Args:
         letter: Single character to convert
         scale: Scale factor for the letter size
-        step: Step size for subsampling points (applied before simplification)
-        font_family: Font to use (e.g., "DejaVu Sans", "Arial")
-        simplify_tolerance: Tolerance for path simplification (meters, after scaling)
-    as
+        step: Currently unused.
+        font_family: Currently unused; the font file is fixed to ByteBounce.ttf.
+        simplify_tolerance: Currently unused.
+
     Returns:
         List of strokes, where each stroke is an Nx2 numpy array
     """
@@ -88,61 +91,19 @@ def get_letter_strokes(letter, scale=0.05, step=1, font_family="DejaVu Sans", si
         elif code == 2:  # LINETO - straight line
             current.append(v)
 
-        # elif code == 3:  # CURVE3 - quadratic Bezier curve
-        #     # Approximate curve with straight line segments
-        #     if len(current) > 0:
-        #         last = current[-1]
-        #         # For quadratic Bezier: P(t) = (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
-        #         # v is the control point, next vertex is the end point
-        #         if i + 1 < len(verts):
-        #             control = v
-        #             end = verts[i + 1]
-        #             # Sample 6 points along the curve
-        #             for t in np.linspace(0, 1, 6)[1:]:  # Skip t=0
-        #                 p = (1-t)**2 * last + 2*(1-t)*t*control + t**2*end
-        #                 current.append(p)
-
-        # elif code == 4:  # CURVE4 - cubic Bezier curve
-        #     # Approximate curve with straight line segments
-        #     if len(current) > 0:
-        #         last = current[-1]
-        #         # For cubic Bezier: P(t) = (1-t)³P₀ + 3(1-t)²tP₁ + 3(1-t)t²P₂ + t³P₃
-        #         if i + 2 < len(verts):
-        #             control1 = v
-        #             control2 = verts[i + 1]
-        #             end = verts[i + 2]
-        #             # Sample 8 points along the curve
-        #             for t in np.linspace(0, 1, 8)[1:]:
-        #                 p = ((1-t)**3 * last + 
-        #                      3*(1-t)**2*t * control1 + 
-        #                      3*(1-t)*t**2 * control2 + 
-        #                      t**3 * end)
-        #                 current.append(p)
-
-        # Ignore CLOSEPOLY (79) to avoid unwanted jumps
+        # CURVE3, CURVE4, and CLOSEPOLY commands are skipped.
 
     if len(current) > 0:
         strokes.append(np.array(current))
 
-    # Scale strokes 
+    # Scale strokes
     processed = []
     for s in strokes:
         if len(s) > 1:  # Need at least 2 points for a valid stroke
             s_scaled = s * scale
 
-            # ----- fix mirrored letters -----
+            # Flip vertically so letters draw upright.
             s_scaled[:, 1] *= -1
-            # --------------------------------
-
-            # Apply simplification to reduce waypoints
-            # if simplify_tolerance > 0 and len(s_scaled) > 2:
-            #     s_simplified = simplify_stroke(s_scaled, tolerance=simplify_tolerance)
-            #     # Make sure we still have at least 2 points after simplification
-            #     if len(s_simplified) >= 2:
-            #         processed.append(s_simplified)
-            #     else:
-            #         processed.append(s_scaled)  # Keep original if simplification failed
-            # else:
             processed.append(s_scaled)
 
     return processed
@@ -159,36 +120,36 @@ def letter_to_se3_trajectory(
 ):
     """
     Convert a letter to a full SE3 trajectory with pen lifts between strokes.
-    
+
+    The first and last poses are at drawing height. Negative tool-frame Z
+    is assumed to lift the pen.
+
     Args:
         letter: Character to draw
         start_se3: Starting SE3 pose
         scale: Letter size scaling
-        step: Point subsampling (applied before simplification)
-        z_lift: How much to lift pen between strokes (meters)
-        font_family: Font family to use
-        simplify_tolerance: Path simplification tolerance (meters after scaling)
-    
+        step: Currently unused by the stroke extractor.
+        z_lift: Pen lift distance along negative tool-frame Z (meters).
+        font_family: Currently unused by the stroke extractor.
+        simplify_tolerance: Currently unused by the stroke extractor.
+
     Returns:
         List of SE3 poses for the complete drawing path
     """
     # Get letter strokes
-    strokes_2d = get_letter_strokes(letter, scale=scale, step=step, 
-                                     font_family=font_family, 
+    strokes_2d = get_letter_strokes(letter, scale=scale, step=step,
+                                     font_family=font_family,
                                      simplify_tolerance=simplify_tolerance)
 
     if len(strokes_2d) == 0:
         return []
 
-    # Center strokes at origin
+    # Normalize the letter so its first stroke begins at (0, 0).
     root_offset = strokes_2d[0][0]
     for i in range(len(strokes_2d)):
         strokes_2d[i] = strokes_2d[i] - root_offset
 
     full_path = []
-    
-    # Get the current z position from start_se3
-    current_z = 0.0  # Relative to start_se3
 
     for stroke_idx, stroke in enumerate(strokes_2d):
 
@@ -208,11 +169,11 @@ def letter_to_se3_trajectory(
             # 3. Move above start of next stroke (still in lifted Z)
             move_pose = start_se3 * SE3.Tx(x_next) * SE3.Ty(y_next) * SE3.Tz(-z_lift)
 
-            # 4. Lower pen back to exact stroke height (NO extra offsets!)
+            # 4. Lower the pen to drawing height.
             lower_pose = start_se3 * SE3.Tx(x_next) * SE3.Ty(y_next)
 
             full_path.extend([end_pose, lift_pose, move_pose, lower_pose])
-                
+
         # Draw the stroke
         for (x, y) in stroke:
             pose = start_se3 * SE3.Tx(x) * SE3.Ty(y)
@@ -225,9 +186,12 @@ def letter_to_se3_trajectory(
 def visualize_letter(letter, scale=0.05, step=1, font_family="DejaVu Sans", simplify_tolerance=0.002):
     """
     Visualize the 2D path that will be drawn.
+
+    The step, font_family, and simplify_tolerance arguments are currently
+    unused by the stroke extractor.
     """
-    strokes = get_letter_strokes(letter, scale=scale, step=step, 
-                                  font_family=font_family, 
+    strokes = get_letter_strokes(letter, scale=scale, step=step,
+                                  font_family=font_family,
                                   simplify_tolerance=simplify_tolerance)
     if not strokes:
         print("No points to display.")
@@ -249,10 +213,10 @@ def visualize_letter(letter, scale=0.05, step=1, font_family="DejaVu Sans", simp
 
 def main():
     np.set_printoptions(precision=4, suppress=True)
-    
+
     simulation = False
     panda_rtb_model = rtb.models.Panda()
-    
+
     if simulation:
         from csc376_franky.vizualizer import RtbVisualizer
         q_start = panda_rtb_model.qr
@@ -262,50 +226,45 @@ def main():
         robot = csc376_bind_franky.FrankaJointTrajectoryController("192.168.1.107")
         robot.setupSignalHandler()
         q_start = robot.get_current_joint_positions()
-    
+
     relative_vel_factor = 0.04
     relative_acc_factor = 0.02
     relative_jerk_factor = 0.02
-    
+
     motion_generator = RuckigMotionGenerator()
-    
+
     # Get starting pose
     se3_start = panda_rtb_model.fkine(q_start)
-    
+
     # Define text to draw
     text_to_draw = input("Enter Text: ")
-    
+
     print(f"Drawing text: '{text_to_draw}'")
-    
-    # Optional: visualize first letter to see waypoint reduction
-    # visualize_letter(text_to_draw[0], scale=0.05, simplify_tolerance=0.002)
-    
+
     # Generate SE3 trajectory for each letter
     all_se3_targets = []
     current_offset = SE3()  # Start with no offset
-    
+
     # Adjustable parameters
-    letter_scale = .03  # 5cm tall letters
-    simplify_tolerance = 0.002  # 2mm tolerance for simplification (smaller = more detail)
-    min_y = 0
-    difference = 0
+    letter_scale = .03  # Font-coordinate scale in meters.
+    simplify_tolerance = 0.002  # Currently unused by the stroke extractor.
     count = 0
-    
-    for letter_idx, letter in enumerate(text_to_draw):
-        
+
+    for letter in text_to_draw:
+
         if letter == " ":
             print("Moving to next line")
             current_offset = current_offset * SE3.Tx(-0.015*count) * SE3.Ty(0.03)
-            
+
             all_se3_targets.append(all_se3_targets[-1] * SE3.Tz(-.02))
-            
+
             all_se3_targets.append(all_se3_targets[-2] * SE3.Tz(-.02) * current_offset)
-            
+
             count = 0
             continue
 
         print(f"Generating trajectory for letter '{letter}'")
-        
+
         # Get trajectory for this letter relative to current offset
         letter_se3_poses = letter_to_se3_trajectory(
             letter,
@@ -319,72 +278,65 @@ def main():
 
         all_se3_targets.extend(letter_se3_poses)
 
-        # if letter_idx == 1:
-        #     for i in range(len(letter_se3_poses)):
-        #         letter_se3_poses[i] = letter_se3_poses[i] * SE3.Ty(0.01)
-        # if len(text_to_draw) == letter_idx -1
-        # if letter_idx + 1 < len(text_to_draw) and text_to_draw[letter_idx + 1] == " ":
-        #     continue
-
+        # Pen lift between letters.
         all_se3_targets.append(all_se3_targets[-1] * SE3.Tz(-.02))
         all_se3_targets.append(all_se3_targets[-2] * SE3.Tz(-.02)* SE3.Tx(0.015))
-        
 
-        
+
         # Move offset for next letter (spacing between letters)
-    
-        current_offset = current_offset * SE3.Tx(0.015) # 6cm spacing
-        # current_offset = current_offset * SE3.Ty(difference) # align with other letters -------------------------------------------------------
+
+        current_offset = current_offset * SE3.Tx(0.015)  # Advance 1.5 cm per letter.
         count += 1
+    # Lift and return to the starting drawing pose.
     all_se3_targets.append(all_se3_targets[-1] * SE3.Tz(-.02))
     all_se3_targets.append(se3_start * SE3.Tz(-.02))
     all_se3_targets.append(se3_start)
     print(f"Total waypoints: {len(all_se3_targets)}")
-    
-    # Calculate single combined trajectory instead of many small ones
+
+    # Calculate a combined Cartesian trajectory through all waypoints.
     print("Calculating combined cartesian trajectory...")
     combined_cartesian_traj = []
     se3_current = se3_start
-    
+
     for i, se3_target in enumerate(all_se3_targets):
         if i % 50 == 0:
             print(f"Processing waypoint {i+1}/{len(all_se3_targets)}")
-        
+
         cartesian_traj, dt = motion_generator.calculate_cartesian_pose_trajectory(
             se3_current, se3_target,
             relative_vel_factor, relative_acc_factor, relative_jerk_factor
         )
         combined_cartesian_traj.extend(cartesian_traj)
         se3_current = se3_target
-    
+
     print(f"Converting {len(combined_cartesian_traj)} cartesian poses to joint trajectory...")
     # Convert entire path to joint space at once
     q_traj = motion_generator.cartesian_pose_to_joint_trajectory(
         panda_rtb_model, q_start, combined_cartesian_traj
     )
-    
+
     # Run on robot (sim or real)
     print(f"\nReady to execute single trajectory with {len(q_traj)} points")
-    
+
     # Ask once for all trajectories
     yes_or_else = input(f"Execute trajectory? Type [yes] then press enter\n")
     if yes_or_else != "yes":
         print("User did not type [yes], stopping execution")
         return robot
-    
+
     print(f"Executing complete drawing trajectory...")
-    
+
     def trajectory_callback(index):
         if index % 50 == 0:  # Print less frequently
             print(f"Progress: {index}/{len(q_traj)} ({100*index//len(q_traj)}%)")
-    
+
     robot.set_trajectory_callback(trajectory_callback)
 
     inp = ""
     while inp != "exit":
         robot.run_joint_trajectory(q_traj, dt)
         inp = input("continue?")
-    
+
     print("Drawing complete!")
     return robot
 

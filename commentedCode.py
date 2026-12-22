@@ -21,7 +21,7 @@ def simplify_stroke(stroke, tolerance=0.002):
     first, last = stroke[0], stroke[-1]
     line_length = np.linalg.norm(last - first)
 
-    # Avoid division by zero for flat strokes
+    # Avoid division by zero when the endpoints coincide.
     if line_length < 1e-10:
         return stroke
 
@@ -33,7 +33,7 @@ def simplify_stroke(stroke, tolerance=0.002):
         d = np.abs(np.cross(last - first, first - stroke[i])) / line_length
         if d > dmax:
             dmax = d
-            index = i  # <-- fixed typo (no logic change)
+            index = i
 
     # Recursively simplify segments
     if dmax > tolerance:
@@ -46,13 +46,16 @@ def simplify_stroke(stroke, tolerance=0.002):
 
 # -------------------------------------------------------------
 # Convert a letter into a list of 2D stroke polylines
-# (Uses font outline → scaled → optionally simplified)
+# Extract straight-line font segments, scale them, and flip the Y axis.
 # -------------------------------------------------------------
 
 def get_letter_strokes(letter, scale=0.05, step=1, font_family="DejaVu Sans", simplify_tolerance=0.002):
     """
-    Extract 2D strokes from font outline.
-    Converts glyph curves to line segments.
+    Extract straight-line strokes from ByteBounce.ttf, then scale and flip Y.
+
+    Curve and contour-closing commands are skipped. The step, font_family,
+    and simplify_tolerance arguments are currently unused; no subsampling
+    or simplification is applied.
     """
     fp = FontProperties(fname="ByteBounce.ttf")
     tp = TextPath((0, 0), letter, size=1.0, prop=fp)
@@ -74,7 +77,7 @@ def get_letter_strokes(letter, scale=0.05, step=1, font_family="DejaVu Sans", si
 
         elif code == 2:  # LINETO
             current.append(v)
-        # CURVE3 / CURVE4 intentionally omitted (commented out) as we are using a font without curves
+        # CURVE3, CURVE4, and CLOSEPOLY commands are skipped.
 
     # Push last stroke
     if len(current) > 0:
@@ -89,7 +92,6 @@ def get_letter_strokes(letter, scale=0.05, step=1, font_family="DejaVu Sans", si
             # Flip vertically so letters draw upright
             s_scaled[:, 1] *= -1
 
-            # NOTE: simplification disabled by user
             processed.append(s_scaled)
 
     return processed
@@ -103,8 +105,11 @@ def letter_to_se3_trajectory(letter, start_se3: SE3, scale=0.05, step=1,
                              z_lift=0.01, font_family="DejaVu Sans",
                              simplify_tolerance=0.002):
     """
-    Convert a letter into a fully lifted SE3 path.
-    Includes pen‑up moves between strokes.
+    Convert a letter into SE3 drawing poses with pen lifts between strokes.
+
+    The first and last poses are at drawing height. Negative tool-frame Z
+    is assumed to lift the pen. The step, font_family, and simplify_tolerance
+    arguments are currently unused by the stroke extractor.
     """
     strokes_2d = get_letter_strokes(letter, scale=scale, step=step,
                                      font_family=font_family,
@@ -147,6 +152,9 @@ def letter_to_se3_trajectory(letter, start_se3: SE3, scale=0.05, step=1,
 def visualize_letter(letter, scale=0.05, step=1, font_family="DejaVu Sans", simplify_tolerance=0.002):
     """
     Show extracted strokes for debugging.
+
+    The step, font_family, and simplify_tolerance arguments are currently
+    unused by the stroke extractor.
     """
     strokes = get_letter_strokes(letter, scale=scale, step=step,
                                   font_family=font_family,
@@ -211,7 +219,7 @@ def main():
     count = 0
 
     # Iterate letters
-    for letter_idx, letter in enumerate(text_to_draw):
+    for letter in text_to_draw:
 
         # Handle spaces (move to new baseline)
         if letter == " ":
@@ -246,7 +254,7 @@ def main():
         current_offset = current_offset * SE3.Tx(0.015)
         count += 1
 
-    # Final lift + return home
+    # Lift and return to the starting drawing pose.
     all_se3_targets.append(all_se3_targets[-1] * SE3.Tz(-0.02))
     all_se3_targets.append(se3_start * SE3.Tz(-0.02))
     all_se3_targets.append(se3_start)

@@ -48,7 +48,7 @@ The scripts also include a Matplotlib helper for previewing a letter's strokes a
 | File | Description |
 | --- | --- |
 | [`commentedCode.py`](commentedCode.py) | Annotated implementation of the text-to-writing pipeline; the starting point for exploring the code. |
-| [`sim_or_real_trajectory.py`](sim_or_real_trajectory.py) | Original development script with additional comments and experimental code. |
+| [`sim_or_real_trajectory.py`](sim_or_real_trajectory.py) | Original implementation with detailed function documentation and trajectory progress reporting. |
 
 ## Setup and usage
 
@@ -105,7 +105,6 @@ The following values are set in `main()` rather than exposed as command-line opt
 - The implementation uses straight-line glyph segments; curved font commands are not processed. The `font_family` argument does not override the hardcoded font file.
 - Stroke simplification is present as a helper but is disabled in the drawing pipeline. The `step` and `simplify_tolerance` arguments do not currently change the generated strokes.
 - Empty input, leading spaces, and glyphs without usable strokes are not handled robustly. Start with a short word supported by the font.
-- The original `sim_or_real_trajectory.py` contains an `index = iwhat` typo in its simplification helper. The annotated version uses `index = i`.
 - Paper and tablet writing were part of the physical project; surface calibration and contact setup are not automated by these scripts.
 
 The repository preserves the project implementation and its development context. Reproducing the physical demo requires the matching robot environment, font, and surface setup.
