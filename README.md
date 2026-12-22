@@ -4,7 +4,7 @@
 
 CopyCadder is a robotics project that converts text into writing with a physical robot, on both traditional paper and digital drawing tablets. Built during a term project, it connects Python control, robot kinematics, and trajectory generation to take letters from a text prompt to a moving pen.
 
-**[Watch the demo](youtube.com/shorts/B7mohUzTktA?feature=share)**
+**[Watch the demo](https://www.youtube.com/shorts/B7mohUzTktA?feature=share)**
 
 ## The project
 
